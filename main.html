@@ -1,0 +1,1344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CC</title>
+    <style>
+        :root {
+            --bg-color: #f0f0f0;
+            --text-color: #000000;
+            --tab-bg: #333333;
+            --tab-hover-bg: #555555;
+            --tab-active-bg: #666666;
+            --tab-text: #ffffff;
+            --border-color: #cccccc;
+            --widget-toolbar-bg: #f1f3f6;
+            --label-positive: #28a745;
+            --label-negative: #dc3545;
+            --marquee-bg: #f1f3f6;
+            --marquee-border: #cccccc;
+        }
+
+        [data-theme="dark"] {
+            --bg-color: #1a1a1a;
+            --text-color: #ffffff;
+            --tab-bg: #2c2c2c;
+            --tab-hover-bg: #444444;
+            --tab-active-bg: #555555;
+            --border-color: #444444;
+            --widget-toolbar-bg: #2c2c2c;
+            --label-positive: #28a745;
+            --label-negative: #dc3545;
+            --marquee-bg: #2c2c2c;
+            --marquee-border: #444444;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            padding-bottom: 40px; /* Space for marquee */
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: Arial, sans-serif;
+            transition: all 0.3s ease;
+        }
+
+        .theme-toggle {
+            position: absolute; 
+            right: 0px;
+            padding: 14px 16px;
+            font-size: 16px;
+            background-color: var(--tab-bg);
+            color: var(--tab-text);
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            z-index: 1000;
+        }
+
+        .theme-toggle:hover {
+            background-color: var(--tab-hover-bg);
+        }
+
+        .tabs {
+            overflow: hidden;
+            background-color: var(--tab-bg);
+            margin-bottom: 10px;
+        }
+
+        .tabs button {
+            background-color: inherit;
+            color: var(--tab-text);
+            float: left;
+            border: none;
+            outline: none;
+            cursor: pointer;
+            padding: 14px 16px;
+            transition: 0.3s;
+            font-size: 16px;
+        }
+
+        .tabs button:hover {
+            background-color: var(--tab-hover-bg);
+        }
+
+        .tabs button.active {
+            background-color: var(--tab-active-bg);
+        }
+
+        .tabcontent {
+            display: none;
+            padding: 6px 12px;
+            border: 1px solid var(--border-color);
+            border-top: none;
+        }
+
+        .container {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            grid-gap: 10px;
+            max-width: 100%;
+            box-sizing: border-box;
+        }
+
+        .tradingview-widget-container {
+            width: 100%;
+            height: 300px;
+            position: relative;
+        }
+
+        .marquee-container {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background-color: var(--marquee-bg);
+            border-top: 1px solid var(--marquee-border);
+            padding: 10px 0;
+            z-index: 1000;
+            font-size: 14px;
+            text-align: center;
+            font-family: Arial, sans-serif;
+            color: var(--text-color);
+        }
+
+        .marquee-container marquee {
+            white-space: nowrap;
+        }
+
+        .marquee-container span.positive {
+            color: var(--label-positive);
+            margin-right: 10px;
+        }
+
+        .marquee-container span.negative {
+            color: var(--label-negative);
+            margin-right: 10px;
+        }
+
+        .marquee-container span.na {
+            color: var(--text-color);
+            margin-right: 10px;
+        }
+
+        .auto-switch-status {
+            position: fixed;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(255, 255, 255, 0.95);
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: bold;
+            color: #333;
+            z-index: 1001;
+            font-size: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+        }
+
+        .auto-switch-status.active {
+            background: rgba(40, 167, 69, 0.95);
+            color: white;
+        }
+
+        @media (max-width: 1400px) {
+            .container {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        @media (max-width: 900px) {
+            .container {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="auto-switch-status" id="autoSwitchStatus">Auto Switch: OFF</div>
+    <button class="theme-toggle" onclick="toggleTheme()" style="right: 120px;">Dark/Light Mode</button>
+    <button class="theme-toggle" onclick="toggleAutoSwitch()" id="autoSwitchBtn">Start Auto</button>
+    <div class="tabs">
+        <button class="tablinks active" onclick="openTab(event, 'AltCoins')">Bluechip Coins</button>
+        <button class="tablinks" onclick="openTab(event, 'AltCoinsSecondary')">Alt Coins 1</button>
+        <button class="tablinks" onclick="openTab(event, 'AltCoinsSecondary2')">Alt Coins 2</button>
+        <button class="tablinks" onclick="openTab(event, 'AltCoinsSecondary3')">Alt Coins 3</button>
+        <button class="tablinks" onclick="openTab(event, 'AltCoins4')">Alt Coins 4</button>
+        <button class="tablinks" onclick="openTab(event, 'AltCoins5')">Alt Coins 5</button>
+        <button class="tablinks" onclick="openTab(event, 'AltCoins6')">Alt Coins 6</button>
+        <button class="tablinks" onclick="openTab(event, 'MemeCoins')">Meme Coins 1</button>
+        <button class="tablinks" onclick="openTab(event, 'MemeCoins2')">Meme Coins 2</button>
+        <button class="tablinks" onclick="openTab(event, 'MemeCoins3')">Meme Coins 3</button>
+    </div>
+
+    <div id="AltCoins" class="tabcontent" style="display: block;">
+        <div class="container">
+            <div class="tradingview-widget-container"> <!-- #1 -->
+                <div id="tradingview_btc"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #2 -->
+                <div id="tradingview_eth"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #3 -->
+                <div id="tradingview_sui"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #4 -->
+                <div id="tradingview_sol"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #5 -->
+                <div id="tradingview_xrp"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #6 -->
+                <div id="tradingview_hype"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #7 -->
+                <div id="tradingview_xlm"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #8 -->
+                <div id="tradingview_hbar"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #9 -->
+                <div id="tradingview_ada"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #10 -->
+                <div id="tradingview_bnb"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #11 -->
+                <div id="tradingview_tron"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #12 -->
+                <div id="tradingview_ton"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #13 -->
+                <div id="tradingview_ltc"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #14 -->
+                <div id="tradingview_aave"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #15 -->
+                <div id="tradingview_virtual"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="AltCoinsSecondary" class="tabcontent">
+        <div class="container">
+            <div class="tradingview-widget-container"> <!-- #1 -->
+                <div id="tradingview_fet"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #2 -->
+                <div id="tradingview_ena"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #3 -->
+                <div id="tradingview_avax"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #4 -->
+                <div id="tradingview_wld"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #5 -->
+                <div id="tradingview_bgb"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #6 -->
+                <div id="tradingview_algo"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #7 -->
+                <div id="tradingview_soph"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #8 -->
+                <div id="tradingview_wct"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #9 -->
+                <div id="tradingview_init"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #10 -->
+                <div id="tradingview_prove"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #11 -->
+                <div id="tradingview_render"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #12 -->
+                <div id="tradingview_arb"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #13 -->
+                <div id="tradingview_ondo"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #14 -->
+                <div id="tradingview_apt"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #15 -->
+                <div id="tradingview_near"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="AltCoinsSecondary2" class="tabcontent">
+        <div class="container">
+            <div class="tradingview-widget-container"> <!-- #1 -->
+                <div id="tradingview_tao"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #2 -->
+                <div id="tradingview_launccoin"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #3 -->
+                <div id="tradingview_qnt"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #4 -->
+                <div id="tradingview_m"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #5 -->
+                <div id="tradingview_pi"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #6 -->
+                <div id="tradingview_kava"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #7 -->
+                <div id="tradingview_nxpc"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #8 -->
+                <div id="tradingview_eigen"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #9 -->
+                <div id="tradingview_rvn"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #10 -->
+                <div id="tradingview_t"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #11 -->
+                <div id="tradingview_op"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #12 -->
+                <div id="tradingview_uni"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #13 -->
+                <div id="tradingview_cross"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #14 -->
+                <div id="tradingview_spk"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #15 -->
+                <div id="tradingview_era"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="AltCoinsSecondary3" class="tabcontent">
+        <div class="container">
+            <div class="tradingview-widget-container"> <!-- #1 -->
+                <div id="tradingview_c"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #2 -->
+                <div id="tradingview_sei"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #3 -->
+                <div id="tradingview_pump"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #4 -->
+                <div id="tradingview_mnt"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #5 -->
+                <div id="tradingview_myx"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #6 -->
+                <div id="tradingview_a2z"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #7 -->
+                <div id="tradingview_velvet"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #8 -->
+                <div id="tradingview_in"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #9 -->
+                <div id="tradingview_magic"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #10 -->
+                <div id="tradingview_flm"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #11 -->
+                <div id="tradingview_syrup"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #12 -->
+                <div id="tradingview_link"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #13 -->
+                <div id="tradingview_k"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #14 -->
+                <div id="tradingview_yala"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #15 -->
+                <div id="tradingview_towns"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="AltCoins4" class="tabcontent">
+        <div class="container">
+            <div class="tradingview-widget-container"> <!-- #1 -->
+                <div id="tradingview_bio"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #2 -->
+                <div id="tradingview_pendle"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #3 -->
+                <div id="tradingview_ldo"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #4 -->
+                <div id="tradingview_cfx"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #5 -->
+                <div id="tradingview_crv"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #6 -->
+                <div id="tradingview_jasmy"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #7 -->
+                <div id="tradingview_dot"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #8 -->
+                <div id="tradingview_jup"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #9 -->
+                <div id="tradingview_cake"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #10 -->
+                <div id="tradingview_skl"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #11 -->
+                <div id="tradingview_dexe"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #12 -->
+                <div id="tradingview_zbcn"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #13 -->
+                <div id="tradingview_morpho"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #14 -->
+                <div id="tradingview_pyth"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #15 -->
+                <div id="tradingview_deep"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="AltCoins5" class="tabcontent">
+        <div class="container">
+            <div class="tradingview-widget-container"> <!-- #1 -->
+                <div id="tradingview_ilv"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #2 -->
+                <div id="tradingview_ip"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #3 -->
+                <div id="tradingview_velo"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #4 -->
+                <div id="tradingview_ach"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #5 -->
+                <div id="tradingview_kas"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #6 -->
+                <div id="tradingview_icp"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #7 -->
+                <div id="tradingview_kaia"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #8 -->
+                <div id="tradingview_theta"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #9 -->
+                <div id="tradingview_s"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #10 -->
+                <div id="tradingview_zora"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #11 -->
+                <div id="tradingview_soon"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #12 -->
+                <div id="tradingview_og"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #13 -->
+                <div id="tradingview_asr"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #14 -->
+                <div id="tradingview_la"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #15 -->
+                <div id="tradingview_zro"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="AltCoins6" class="tabcontent">
+        <div class="container">
+            <div class="tradingview-widget-container"> <!-- #1 -->
+                <div id="tradingview_egld"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #2 -->
+                <div id="tradingview_hft"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #3 -->
+                <div id="tradingview_xny"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #5 -->
+                <div id="tradingview_mkr"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #6 -->
+                <div id="tradingview_fil"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #7 -->
+                <div id="tradingview_vet"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #8 -->
+                <div id="tradingview_sand"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #9 -->
+                <div id="tradingview_mana"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #10 -->
+                <div id="tradingview_gala"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #11 -->
+                <div id="tradingview_atom"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #12 -->
+                <div id="tradingview_flow"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #14 -->
+                <div id="tradingview_xtz"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #4 -->
+                <div id="tradingview_lista"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #5 -->
+                <div id="tradingview_stg"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #5 -->
+                <div id="tradingview_bch"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="MemeCoins" class="tabcontent">
+        <div class="container">
+            <div class="tradingview-widget-container"> <!-- #1 -->
+                <div id="tradingview_doge"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #2 -->
+                <div id="tradingview_fartcoin"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #3 -->
+                <div id="tradingview_pepe"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #4 -->
+                <div id="tradingview_goat"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #5 -->
+                <div id="tradingview_pengu"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #6 -->
+                <div id="tradingview_floki"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #7 -->
+                <div id="tradingview_brett"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #8 -->
+                <div id="tradingview_turbo"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #9 -->
+                <div id="tradingview_dogs"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #10 -->
+                <div id="tradingview_trump"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #11 -->
+                <div id="tradingview_moodeng"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #12 -->
+                <div id="tradingview_popcat"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #13 -->
+                <div id="tradingview_chillguy"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #14 -->
+                <div id="tradingview_pippin"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #15 -->
+                <div id="tradingview_wif"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="MemeCoins2" class="tabcontent">
+        <div class="container">
+            <div class="tradingview-widget-container"> <!-- #1 -->
+                <div id="tradingview_people"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #2 -->
+                <div id="tradingview_spx"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #3 -->
+                <div id="tradingview_cookie"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #4 -->
+                <div id="tradingview_ai16z"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #5 -->
+                <div id="tradingview_bonk"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #6 -->
+                <div id="tradingview_memefi"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #7 -->
+                <div id="tradingview_mog"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #8 -->
+                <div id="tradingview_toshi"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #9 -->
+                <div id="tradingview_not"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #10 -->
+                <div id="tradingview_giga"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #11 -->
+                <div id="tradingview_degen"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #12 -->
+                <div id="tradingview_useless"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #13 -->
+                <div id="tradingview_b"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #14 -->
+                <div id="tradingview_fwog"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #15 -->
+                <div id="tradingview_ape"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="MemeCoins3" class="tabcontent">
+        <div class="container">
+            <div class="tradingview-widget-container"> <!-- #1 -->
+                <div id="tradingview_neiro"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #2 -->
+                <div id="tradingview_bome"></div>
+            </div>
+            <div class="tradingview-widget-container"> <!-- #3 -->
+                <div id="tradingview_siren"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="marquee-container">
+        <div id="price-marquee">Loading...</div>
+    </div>
+
+    <!-- TradingView Widget Script -->
+    <script type="text/javascript" src="https://s3.tradingview.com/tv.js"></script>
+    <script type="text/javascript">
+        const altCoins = [
+            { symbol: "BINANCE:BTCUSDT", container: "tradingview_btc", name: "BTC" }, // #1
+            { symbol: "BINANCE:ETHUSDT", container: "tradingview_eth", name: "ETH" }, // #2
+            { symbol: "BINANCE:SUIUSDT", container: "tradingview_sui", name: "SUI" }, // #3
+            { symbol: "BINANCE:SOLUSDT", container: "tradingview_sol", name: "SOL" }, // #4
+            { symbol: "BINANCE:XRPUSDT", container: "tradingview_xrp", name: "XRP" }, // #5
+            { symbol: "MEXC:HYPEUSDT", container: "tradingview_hype", name: "HYPE" }, // #6
+            { symbol: "BINANCE:XLMUSDT", container: "tradingview_xlm", name: "XLM" }, // #7
+            { symbol: "BINANCE:HBARUSDT", container: "tradingview_hbar", name: "HBAR" }, // #8
+            { symbol: "BINANCE:ADAUSDT", container: "tradingview_ada", name: "ADA" }, // #9
+            { symbol: "BINANCE:BNBUSDT", container: "tradingview_bnb", name: "BNB" }, // #10
+            { symbol: "BINANCE:TRXUSDT", container: "tradingview_tron", name: "TRX" }, // #11
+            { symbol: "BINANCE:TONUSDT", container: "tradingview_ton", name: "TON" }, // #12
+            { symbol: "BINANCE:LTCUSDT", container: "tradingview_ltc", name: "LTC" }, // #13
+            { symbol: "BINANCE:AAVEUSDT", container: "tradingview_aave", name: "AAVE" }, // #14
+            { symbol: "BINANCE:VIRTUALUSDT", container: "tradingview_virtual", name: "VIRTUAL" } // #15
+        ];
+
+        const altCoins4 = [
+            { symbol: "BINANCE:BIOUSDT", container: "tradingview_bio", name: "BIO" }, // #1
+            { symbol: "BINANCE:PENDLEUSDT", container: "tradingview_pendle", name: "PENDLE" }, // #2
+            { symbol: "BINANCE:LDOUSDT", container: "tradingview_ldo", name: "LDO" }, // #3
+            { symbol: "MEXC:CFXUSDT", container: "tradingview_cfx", name: "CFX" }, // #4
+            { symbol: "BINANCE:CRVUSDT", container: "tradingview_crv", name: "CRV" }, // #5
+            { symbol: "BINANCE:JASMYUSDT", container: "tradingview_jasmy", name: "JASMY" }, // #6
+            { symbol: "BINANCE:DOTUSDT", container: "tradingview_dot", name: "DOT" }, // #7
+            { symbol: "BINANCE:JUPUSDT", container: "tradingview_jup", name: "JUP" }, // #8
+            { symbol: "BINANCE:CAKEUSDT", container: "tradingview_cake", name: "CAKE" }, // #9
+            { symbol: "BINANCE:SKLUSDT", container: "tradingview_skl", name: "SKL" }, // #10
+            { symbol: "BINANCE:DEXEUSDT", container: "tradingview_dexe", name: "DEXE" }, // #11
+            { symbol: "MEXC:ZBCNUSDT", container: "tradingview_zbcn", name: "ZBCN" }, // #12
+            { symbol: "MEXC:MORPHOUSDT", container: "tradingview_morpho", name: "MORPHO" }, // #13
+            { symbol: "BINANCE:PYTHUSDT", container: "tradingview_pyth", name: "PYTH" }, // #14
+            { symbol: "MEXC:DEEPUSDT", container: "tradingview_deep", name: "DEEP" } // #15
+        ];
+
+        const altCoins5 = [
+            { symbol: "BINANCE:ILVUSDT", container: "tradingview_ilv", name: "ILV" }, // #1
+            { symbol: "MEXC:IPUSDT", container: "tradingview_ip", name: "IP" }, // #2
+            { symbol: "MEXC:VELOUSDT", container: "tradingview_velo", name: "VELO" }, // #3
+            { symbol: "BINANCE:ACHUSDT", container: "tradingview_ach", name: "ACH" }, // #4
+            { symbol: "MEXC:KASUSDT", container: "tradingview_kas", name: "KAS" }, // #5
+            { symbol: "BINANCE:ICPUSDT", container: "tradingview_icp", name: "ICP" }, // #6
+            { symbol: "BINANCE:KAIAUSDT", container: "tradingview_kaia", name: "KAIA" }, // #7
+            { symbol: "BINANCE:THETAUSDT", container: "tradingview_theta", name: "THETA" }, // #8
+            { symbol: "BINANCE:SUSDT", container: "tradingview_s", name: "S" }, // #9
+            { symbol: "MEXC:ZORAUSDT", container: "tradingview_zora", name: "ZORA" }, // #10
+            { symbol: "MEXC:SOONUSDT", container: "tradingview_soon", name: "SOON" }, // #11
+            { symbol: "BINANCE:OGUSDT", container: "tradingview_og", name: "OG" }, // #12
+            { symbol: "BINANCE:ASRUSDT", container: "tradingview_asr", name: "ASR" }, // #13
+            { symbol: "BINANCE:LAUSDT", container: "tradingview_la", name: "LA" }, // #14
+            { symbol: "BINANCE:ZROUSDT", container: "tradingview_zro", name: "ZRO" } // #15
+        ];
+
+        const memeCoins = [
+            { symbol: "BINANCE:DOGEUSDT", container: "tradingview_doge", name: "DOGE" }, // #1
+            { symbol: "MEXC:FARTCOINUSDT", container: "tradingview_fartcoin", name: "FARTCOIN" }, // #2
+            { symbol: "BINANCE:PEPEUSDT", container: "tradingview_pepe", name: "PEPE" }, // #3
+            { symbol: "MEXC:GOATUSDT", container: "tradingview_goat", name: "GOAT" }, // #4
+            { symbol: "BINANCE:PENGUUSDT", container: "tradingview_pengu", name: "PENGU" }, // #5
+            { symbol: "BINANCE:FLOKIUSDT", container: "tradingview_floki", name: "FLOKI" }, // #6
+            { symbol: "BITGET:BRETTUSDT", container: "tradingview_brett", name: "BRETT" }, // #7
+            { symbol: "BINANCE:TURBOUSDT", container: "tradingview_turbo", name: "TURBO" }, // #8
+            { symbol: "BINANCE:DOGSUSDT", container: "tradingview_dogs", name: "DOGS" }, // #9
+            { symbol: "BINANCE:TRUMPUSDT", container: "tradingview_trump", name: "TRUMP" }, // #10
+            { symbol: "MEXC:MOODENGUSDT", container: "tradingview_moodeng", name: "MOODENG" }, // #11
+            { symbol: "MEXC:POPCATUSDT", container: "tradingview_popcat", name: "POPCAT" }, // #12
+            { symbol: "MEXC:CHILLGUYUSDT", container: "tradingview_chillguy", name: "CHILLGUY" }, // #13
+            { symbol: "MEXC:PIPPINUSDT", container: "tradingview_pippin", name: "PIPPIN" }, // #14
+            { symbol: "BINANCE:WIFUSDT", container: "tradingview_wif", name: "WIF" } // #15
+        ];
+
+        const memeCoins2 = [
+            { symbol: "BINANCE:PEOPLEUSDT", container: "tradingview_people", name: "PEOPLE" }, // #1
+            { symbol: "MEXC:SPXUSDT", container: "tradingview_spx", name: "SPX" }, // #2
+            { symbol: "BINANCE:COOKIEUSDT", container: "tradingview_cookie", name: "COOKIE" }, // #3
+            { symbol: "MEXC:AI16ZUSDT", container: "tradingview_ai16z", name: "AI16Z" }, // #4
+            { symbol: "BINANCE:BONKUSDT", container: "tradingview_bonk", name: "BONK" }, // #5
+            { symbol: "MEXC:MEMEFIUSDT", container: "tradingview_memefi", name: "MEMEFI" }, // #6
+            { symbol: "MEXC:MOGUSDT", container: "tradingview_mog", name: "MOG" }, // #7
+            { symbol: "MEXC:TOSHIUSDT", container: "tradingview_toshi", name: "TOSHI" }, // #8
+            { symbol: "BINANCE:NOTUSDT", container: "tradingview_not", name: "NOT" }, // #9
+            { symbol: "MEXC:GIGAUSDT", container: "tradingview_giga", name: "GIGA" }, // #10
+            { symbol: "MEXC:DEGENUSDT", container: "tradingview_degen", name: "DEGEN" }, // #11
+            { symbol: "MEXC:USELESSUSDT", container: "tradingview_useless", name: "USELESS" }, // #12
+            { symbol: "MEXC:BUSDT", container: "tradingview_b", name: "B" }, // #13
+            { symbol: "MEXC:FWOGUSDT", container: "tradingview_fwog", name: "FWOG" }, // #14
+            { symbol: "BINANCE:APEUSDT", container: "tradingview_ape", name: "APE" } // #15
+        ];
+
+        const memeCoins3 = [
+            { symbol: "BINANCE:NEIROUSDT", container: "tradingview_neiro", name: "NEIRO" }, // #1
+            { symbol: "BINANCE:BOMEUSDT", container: "tradingview_bome", name: "BOME" }, // #2
+            { symbol: "BITGET:SIRENUSDT", container: "tradingview_siren", name: "SIREN" }
+        ];
+
+        const altCoins6 = [
+            { symbol: "BINANCE:EGLDUSDT", container: "tradingview_egld", name: "EGLD" }, // #1
+            { symbol: "BINANCE:HFTUSDT", container: "tradingview_hft", name: "HFT" }, // #2
+            { symbol: "MEXC:XNYUSDT", container: "tradingview_xny", name: "XNY" },
+            { symbol: "BINANCE:MKRUSDT", container: "tradingview_mkr", name: "MKR" }, // #5
+            { symbol: "BINANCE:FILUSDT", container: "tradingview_fil", name: "FIL" }, // #6
+            { symbol: "BINANCE:VETUSDT", container: "tradingview_vet", name: "VET" }, // #7
+            { symbol: "BINANCE:SANDUSDT", container: "tradingview_sand", name: "SAND" }, // #8
+            { symbol: "BINANCE:MANAUSDT", container: "tradingview_mana", name: "MANA" }, // #9
+            { symbol: "BINANCE:GALAUSDT", container: "tradingview_gala", name: "GALA" }, // #10
+            { symbol: "BINANCE:ATOMUSDT", container: "tradingview_atom", name: "ATOM" }, // #11
+            { symbol: "BINANCE:FLOWUSDT", container: "tradingview_flow", name: "FLOW" },
+            { symbol: "BINANCE:XTZUSDT", container: "tradingview_xtz", name: "XTZ" }, // #3
+            { symbol: "BINANCE:LISTAUSDT", container: "tradingview_lista", name: "LISTA" }, // #4
+            { symbol: "BINANCE:STGUSDT", container: "tradingview_stg", name: "STG" }, // #5
+            { symbol: "BINANCE:BCHUSDT", container: "tradingview_bch", name: "BCH" } // #5
+        ];
+
+        const altCoinsSecondary = [
+            { symbol: "BINANCE:FETUSDT", container: "tradingview_fet", name: "FET" }, // #1
+            { symbol: "BINANCE:ENAUSDT", container: "tradingview_ena", name: "ENA" }, // #2
+            { symbol: "BINANCE:AVAXUSDT", container: "tradingview_avax", name: "AVAX" }, // #3
+            { symbol: "BINANCE:WLDUSDT", container: "tradingview_wld", name: "WLD" }, // #4
+            { symbol: "BITGET:BGBUSDT", container: "tradingview_bgb", name: "BGB" }, // #5
+            { symbol: "BINANCE:ALGOUSDT", container: "tradingview_algo", name: "ALGO" }, // #6
+            { symbol: "BINANCE:SOPHUSDT", container: "tradingview_soph", name: "SOPH" }, // #7
+            { symbol: "BINANCE:WCTUSDT", container: "tradingview_wct", name: "WCT" }, // #8
+            { symbol: "BINANCE:INITUSDT", container: "tradingview_init", name: "INIT" }, // #9
+            { symbol: "BINANCE:PROVEUSDT", container: "tradingview_prove", name: "PROVE" }, // #10
+            { symbol: "BINANCE:RENDERUSDT", container: "tradingview_render", name: "RENDER" }, // #11
+            { symbol: "BINANCE:ARBUSDT", container: "tradingview_arb", name: "ARB" }, // #12
+            { symbol: "BINANCE:ONDOUSDT", container: "tradingview_ondo", name: "ONDO" }, // #13
+            { symbol: "BINANCE:APTUSDT", container: "tradingview_apt", name: "APT" }, // #14
+            { symbol: "BINANCE:NEARUSDT", container: "tradingview_near", name: "NEAR" } // #15
+        ];
+
+        const altCoinsSecondary2 = [
+            { symbol: "BINANCE:TAOUSDT", container: "tradingview_tao", name: "TAO" }, // #1
+            { symbol: "MEXC:LAUNCHCOINUSDT", container: "tradingview_launccoin", name: "LAUNCHCOIN" }, // #2
+            { symbol: "BINANCE:QNTUSDT", container: "tradingview_qnt", name: "QNT" }, // #3
+            { symbol: "MEXC:MUSDT", container: "tradingview_m", name: "M" }, // #4
+            { symbol: "MEXC:PIUSDT", container: "tradingview_pi", name: "PI" }, // #5
+            { symbol: "BINANCE:KAVAUSDT", container: "tradingview_kava", name: "KAVA" }, // #6
+            { symbol: "BINANCE:NXPCUSDT", container: "tradingview_nxpc", name: "NXPC" }, // #7
+            { symbol: "BINANCE:EIGENUSDT", container: "tradingview_eigen", name: "EIGEN" }, // #8
+            { symbol: "BINANCE:RVNUSDT", container: "tradingview_rvn", name: "RVN" }, // #9
+            { symbol: "BINANCE:TUSDT", container: "tradingview_t", name: "T" }, // #10
+            { symbol: "BINANCE:OPUSDT", container: "tradingview_op", name: "OP" }, // #11
+            { symbol: "BINANCE:UNIUSDT", container: "tradingview_uni", name: "UNI" }, // #12
+            { symbol: "MEXC:CROSSUSDT", container: "tradingview_cross", name: "CROSS" }, // #13
+            { symbol: "BINANCE:SPKUSDT", container: "tradingview_spk", name: "SPK" }, // #14
+            { symbol: "BINANCE:ERAUSDT", container: "tradingview_era", name: "ERA" } // #15
+        ];
+
+        const altCoinsSecondary3 = [
+            { symbol: "BINANCE:CUSDT", container: "tradingview_c", name: "C" }, // #1
+            { symbol: "BINANCE:SEIUSDT", container: "tradingview_sei", name: "SEI" }, // #2
+            { symbol: "MEXC:PUMPUSDT", container: "tradingview_pump", name: "PUMP" }, // #3
+            { symbol: "MEXC:MNTUSDT", container: "tradingview_mnt", name: "MNT" }, // #4
+            { symbol: "MEXC:MYXUSDT", container: "tradingview_myx", name: "MYX" }, // #5
+            { symbol: "BINANCE:A2ZUSDT", container: "tradingview_a2z", name: "A2Z" }, // #6
+            { symbol: "MEXC:VELVETUSDT", container: "tradingview_velvet", name: "VELVET" }, // #7
+            { symbol: "MEXC:INUSDT", container: "tradingview_in", name: "IN" }, // #8
+            { symbol: "BINANCE:MAGICUSDT", container: "tradingview_magic", name: "MAGIC" }, // #9
+            { symbol: "BINANCE:FLMUSDT", container: "tradingview_flm", name: "FLM" }, // #10
+            { symbol: "BINANCE:SYRUPUSDT", container: "tradingview_syrup", name: "SYRUP" }, // #11
+            { symbol: "BINANCE:LINKUSDT", container: "tradingview_link", name: "LINK" }, // #12
+            { symbol: "MEXC:KUSDT", container: "tradingview_k", name: "K" }, // #13
+            { symbol: "MEXC:YALAUSDT", container: "tradingview_yala", name: "YALA" }, // #14
+            { symbol: "BINANCE:TOWNSUSDT", container: "tradingview_towns", name: "TOWNS" } // #15
+        ];
+
+        // Cache untuk menyimpan data API dan widget status
+        let apiCache = {
+            binance: null,
+            mexc: null,
+            lastFetch: 0,
+            cacheDuration: 300000 // 5 menit cache
+        };
+        
+        let loadedWidgets = new Set();
+        let isLoadingCharts = false;
+        let widgetQueue = [];
+        let currentTab = 'AltCoins';
+
+        // Optimized TradingView widget loading - load all widgets immediately
+        function loadCharts(coins, tabId) {
+            if (isLoadingCharts) return;
+            isLoadingCharts = true;
+            currentTab = tabId;
+
+            const theme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+            
+            // Load all widgets immediately
+            loadWidgetBatch(coins, theme, 0, () => {
+                isLoadingCharts = false;
+            });
+
+            // Update marquee immediately (non-blocking)
+            setTimeout(() => updateMarquee(coins), 50);
+        }
+
+        // Load widgets in small batches to prevent browser freeze
+        function loadWidgetBatch(widgets, theme, startIndex, callback) {
+            const batchSize = 2; // Load 2 widgets at a time
+            const endIndex = Math.min(startIndex + batchSize, widgets.length);
+            
+            for (let i = startIndex; i < endIndex; i++) {
+                const coin = widgets[i];
+                
+                if (!loadedWidgets.has(coin.container) || document.documentElement.getAttribute('data-theme-changed')) {
+                    const container = document.getElementById(coin.container);
+                    if (container) {
+                        container.innerHTML = '';
+                        
+                        // Optimized widget config - remove unnecessary features
+                        new TradingView.widget({
+                            "width": "100%",
+                            "height": "300px",
+                            "symbol": coin.symbol,
+                            "interval": "5",
+                            "timezone": "Asia/Jakarta",
+                            "theme": theme,
+                            "style": "1",
+                            "locale": "en",
+                            "toolbar_bg": theme === 'dark' ? '#2c2c2c' : '#f1f3f6',
+                                "enable_publishing": false,
+                                "allow_symbol_change": false,
+                                "hide_side_toolbar": true,
+                                "hide_top_toolbar": false,
+                                "hide_legend": false,
+                                "save_image": false,
+                                "container_id": coin.container,
+                                // "autosize": true,
+                                // "disabled_features": [
+                                //     "left_toolbar", 
+                                //     "header_widget", 
+                                //     "timeframes_toolbar",
+                                //     "volume_force_overlay",
+                                //     "create_volume_indicator_by_default"
+                                // ]
+                        });
+                        
+                        loadedWidgets.add(coin.container);
+                    }
+                }
+            }
+            
+            if (endIndex < widgets.length) {
+                // Continue loading next batch with small delay
+                setTimeout(() => loadWidgetBatch(widgets, theme, endIndex, callback), 100);
+            } else if (callback) {
+                callback();
+            }
+        }
+
+        // Optimized tab switching
+        // Array untuk tab rotation otomatis
+        const tabRotation = ['AltCoins', 'AltCoinsSecondary', 'AltCoinsSecondary2', 'AltCoinsSecondary3', 'AltCoins4', 'AltCoins5', 'AltCoins6', 'MemeCoins', 'MemeCoins2', 'MemeCoins3'];
+        let currentTabIndex = 0;
+        let autoSwitchInterval;
+        let autoSwitchEnabled = false;
+        let countdown = 0;
+        let countdownInterval;
+        
+        // Update status display
+        function updateAutoSwitchStatus() {
+            const statusEl = document.getElementById('autoSwitchStatus');
+            if (autoSwitchEnabled) {
+                statusEl.textContent = `Auto Switch: ON (Next in ${countdown}s)`;
+                statusEl.classList.add('active');
+            } else {
+                statusEl.textContent = 'Auto Switch: OFF';
+                statusEl.classList.remove('active');
+            }
+        }
+
+        // Start countdown
+        function startCountdown() {
+            countdown = 150; // 150 detik = 2.5 menit
+            countdownInterval = setInterval(() => {
+                countdown--;
+                updateAutoSwitchStatus();
+                if (countdown <= 0) {
+                    countdown = 150; // Reset untuk interval berikutnya (2.5 menit)
+                }
+            }, 1000);
+        }
+
+        // Stop countdown
+        function stopCountdown() {
+            if (countdownInterval) {
+                clearInterval(countdownInterval);
+            }
+            updateAutoSwitchStatus();
+        }
+        
+        // Fungsi untuk toggle auto switching
+        function toggleAutoSwitch() {
+            const btn = document.getElementById('autoSwitchBtn');
+            if (autoSwitchEnabled) {
+                stopAutoTabSwitch();
+                btn.textContent = 'Start Auto';
+                autoSwitchEnabled = false;
+                stopCountdown();
+            } else {
+                startAutoTabSwitch();
+                btn.textContent = 'Stop Auto';
+                autoSwitchEnabled = true;
+                startCountdown();
+            }
+            updateAutoSwitchStatus();
+        }
+        
+        // Fungsi untuk switch tab secara otomatis
+        function switchToNextTab() {
+            console.log('Switching to next tab... Current index:', currentTabIndex);
+            currentTabIndex = (currentTabIndex + 1) % tabRotation.length;
+            const nextTab = tabRotation[currentTabIndex];
+            console.log('Next tab:', nextTab);
+            
+            // Cari tab button dengan cara yang lebih spesifik
+            const allButtons = document.querySelectorAll('.tabs button');
+            let tabButton = null;
+            
+            // Loop semua button untuk cari yang sesuai
+            for (let btn of allButtons) {
+                const onclickAttr = btn.getAttribute('onclick');
+                if (onclickAttr && onclickAttr.includes(`'${nextTab}'`)) {
+                    tabButton = btn;
+                    break;
+                }
+            }
+            
+            if (tabButton) {
+                console.log('Found tab button, clicking...');
+                // Remove active dari semua tab
+                allButtons.forEach(btn => btn.classList.remove('active'));
+                // Add active ke tab yang dipilih
+                tabButton.classList.add('active');
+                
+                // Hide semua tab content
+                const tabContents = document.querySelectorAll('.tabcontent');
+                tabContents.forEach(content => content.style.display = 'none');
+                
+                // Show tab yang dipilih
+                const targetTab = document.getElementById(nextTab);
+                if (targetTab) {
+                    targetTab.style.display = 'block';
+                    
+                    // Load charts untuk tab baru
+                    currentTab = nextTab;
+                    if (nextTab === "AltCoins") {
+                        loadCharts(altCoins, nextTab);
+                    } else if (nextTab === "MemeCoins") {
+                        loadCharts(memeCoins, nextTab);
+                    } else if (nextTab === "MemeCoins2") {
+                        loadCharts(memeCoins2, nextTab);
+                    } else if (nextTab === "MemeCoins3") {
+                        loadCharts(memeCoins3, nextTab);
+                    } else if (nextTab === "AltCoinsSecondary") {
+                        loadCharts(altCoinsSecondary, nextTab);
+                    } else if (nextTab === "AltCoinsSecondary2") {
+                        loadCharts(altCoinsSecondary2, nextTab);
+                    } else if (nextTab === "AltCoinsSecondary3") {
+                        loadCharts(altCoinsSecondary3, nextTab);
+                    } else if (nextTab === "AltCoins4") {
+                        loadCharts(altCoins4, nextTab);
+                    } else if (nextTab === "AltCoins5") {
+                        loadCharts(altCoins5, nextTab);
+                    } else if (nextTab === "AltCoins6") {
+                        loadCharts(altCoins6, nextTab);
+                    }
+                }
+                console.log('Tab switched successfully to:', nextTab);
+                
+                // Reset countdown
+                countdown = 150; // 2.5 menit
+                updateAutoSwitchStatus();
+            } else {
+                console.error('Tab button not found for:', nextTab);
+            }
+        }
+
+        // Start auto tab switching
+        function startAutoTabSwitch() {
+            console.log('Starting auto tab switch interval...');
+            // Production: Switch setiap 2.5 menit
+            autoSwitchInterval = setInterval(() => {
+                console.log('Auto switch triggered');
+                switchToNextTab();
+            }, 150000); // 150000 ms = 2.5 menit
+            autoSwitchEnabled = true;
+            console.log('Auto switch enabled');
+        }
+
+        // Stop auto tab switching
+        function stopAutoTabSwitch() {
+            if (autoSwitchInterval) {
+                clearInterval(autoSwitchInterval);
+            }
+            autoSwitchEnabled = false;
+        }
+
+        function openTab(evt, tabName) {
+            // Quick tab switching without re-rendering widgets
+            const tabcontent = document.getElementsByClassName("tabcontent");
+            for (let i = 0; i < tabcontent.length; i++) {
+                tabcontent[i].style.display = "none";
+            }
+
+            const tablinks = document.getElementsByClassName("tablinks");
+            for (let i = 0; i < tablinks.length; i++) {
+                tablinks[i].className = tablinks[i].className.replace(" active", "");
+            }
+
+            document.getElementById(tabName).style.display = "block";
+            evt.currentTarget.className += " active";
+
+            // Update current tab index untuk auto-switch
+            const tabIndex = tabRotation.indexOf(tabName);
+            if (tabIndex !== -1) {
+                currentTabIndex = tabIndex;
+            }
+
+            // Load charts based on tab with debouncing
+            if (currentTab !== tabName) {
+                if (tabName === "AltCoins") {
+                    loadCharts(altCoins, tabName);
+                } else if (tabName === "MemeCoins") {
+                    loadCharts(memeCoins, tabName);
+                } else if (tabName === "MemeCoins2") {
+                    loadCharts(memeCoins2, tabName);
+                } else if (tabName === "MemeCoins3") {
+                    loadCharts(memeCoins3, tabName);
+                } else if (tabName === "AltCoinsSecondary") {
+                    loadCharts(altCoinsSecondary, tabName);
+                } else if (tabName === "AltCoinsSecondary2") {
+                    loadCharts(altCoinsSecondary2, tabName);
+                } else if (tabName === "AltCoinsSecondary3") {
+                    loadCharts(altCoinsSecondary3, tabName);
+                } else if (tabName === "AltCoins4") {
+                    loadCharts(altCoins4, tabName);
+                } else if (tabName === "AltCoins5") {
+                    loadCharts(altCoins5, tabName);
+                } else if (tabName === "AltCoins6") {
+                    loadCharts(altCoins6, tabName);
+                }
+            } else {
+                // Just update marquee if same tab
+                setTimeout(() => {
+                    if (tabName === "AltCoins") {
+                        updateMarquee(altCoins);
+                    } else if (tabName === "MemeCoins") {
+                        updateMarquee(memeCoins);
+                    } else if (tabName === "MemeCoins2") {
+                        updateMarquee(memeCoins2);
+                    } else if (tabName === "MemeCoins3") {
+                        updateMarquee(memeCoins3);
+                    } else if (tabName === "AltCoinsSecondary") {
+                        updateMarquee(altCoinsSecondary);
+                    } else if (tabName === "AltCoinsSecondary2") {
+                        updateMarquee(altCoinsSecondary2);
+                    } else if (tabName === "AltCoinsSecondary3") {
+                        updateMarquee(altCoinsSecondary3);
+                    } else if (tabName === "AltCoins4") {
+                        updateMarquee(altCoins4);
+                    } else if (tabName === "AltCoins5") {
+                        updateMarquee(altCoins5);
+                    } else if (tabName === "AltCoins6") {
+                        updateMarquee(altCoins6);
+                    }
+                }, 50);
+            }
+        }
+
+        // Optimized theme toggle
+        // Fungsi optimized untuk fetch data
+        async function fetchMarketData() {
+            const now = Date.now();
+            
+            // Return cache jika masih valid
+            if (apiCache.binance && apiCache.mexc && (now - apiCache.lastFetch) < apiCache.cacheDuration) {
+                return { binance: apiCache.binance, mexc: apiCache.mexc };
+            }
+
+            try {
+                // Fetch data secara parallel
+                const [binancePromise, mexcPromise] = [
+                    fetch('https://api.binance.com/api/v3/ticker/24hr', {
+                        headers: {
+                            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36",
+                            "Accept": "application/json"
+                        }
+                    }),
+                    fetch(`https://api.allorigins.win/get?url=${encodeURIComponent('https://api.mexc.com/api/v3/ticker/24hr')}`)
+                ];
+
+                const [binanceResponse, mexcResponse] = await Promise.all([binancePromise, mexcPromise]);
+
+                // Process Binance data
+                let binanceLookup = {};
+                if (binanceResponse.ok) {
+                    const binanceData = await binanceResponse.json();
+                    binanceData.forEach(ticker => {
+                        binanceLookup[ticker.symbol] = ticker;
+                    });
+                }
+
+                // Process MEXC data
+                let mexcLookup = {};
+                if (mexcResponse.ok) {
+                    try {
+                        const mexcAllOriginsResponse = await mexcResponse.json();
+                        const mexcData = JSON.parse(mexcAllOriginsResponse.contents);
+                        mexcData.forEach(ticker => {
+                            mexcLookup[ticker.symbol] = ticker;
+                        });
+                    } catch (error) {
+                        console.error('Error parsing MEXC data:', error);
+                    }
+                }
+
+                // Update cache
+                apiCache.binance = binanceLookup;
+                apiCache.mexc = mexcLookup;
+                apiCache.lastFetch = now;
+
+                return { binance: binanceLookup, mexc: mexcLookup };
+
+            } catch (error) {
+                console.error('Error fetching market data:', error);
+                // Return cached data jika ada error
+                return { 
+                    binance: apiCache.binance || {}, 
+                    mexc: apiCache.mexc || {} 
+                };
+            }
+        }
+
+        // Fungsi optimized untuk update marquee
+        async function updateMarquee(coins) {
+            const marqueeElement = document.getElementById("price-marquee");
+            
+            // Set loading state tanpa blocking UI
+            marqueeElement.innerHTML = "Loading...";
+
+            try {
+                const { binance: binanceLookup, mexc: mexcLookup } = await fetchMarketData();
+
+                // Format marquee content
+                const marqueeContent = coins.map(coin => {
+                    if (coin.symbol.startsWith("BITGET:")) {
+                        return `<span class="na">${coin.name} N/A</span>`;
+                    } else if (coin.symbol.startsWith("BINANCE:")) {
+                        const symbol = coin.symbol.replace("BINANCE:", "");
+                        const data = binanceLookup[symbol];
+                        
+                        if (data && data.priceChangePercent !== undefined) {
+                            const change = parseFloat(data.priceChangePercent);
+                            const className = change >= 0 ? "positive" : "negative";
+                            return `<span class="${className}">${coin.name} ${change >= 0 ? '+' : ''}${change.toFixed(2)}%</span>`;
+                        } else {
+                            return `<span class="na">${coin.name} N/A</span>`;
+                        }
+                    } else if (coin.symbol.startsWith("MEXC:")) {
+                        const symbol = coin.symbol.replace("MEXC:", "");
+                        const data = mexcLookup[symbol];
+                        
+                        if (data && data.priceChangePercent !== undefined) {
+                            const change = parseFloat(data.priceChangePercent);
+                            const className = change >= 0 ? "positive" : "negative";
+                            return `<span class="${className}">${coin.name} ${change >= 0 ? '+' : ''}${change.toFixed(2)}%</span>`;
+                        } else {
+                            return `<span class="na">${coin.name} N/A</span>`;
+                        }
+                    } else {
+                        return `<span class="na">${coin.name} N/A</span>`;
+                    }
+                }).join("");
+
+                marqueeElement.innerHTML = marqueeContent || "No data available";
+
+            } catch (error) {
+                console.error('Error updating marquee:', error);
+                marqueeElement.innerHTML = "Error loading data";
+            }
+        }
+
+        // Fungsi optimized untuk load charts dengan lazy loading
+        // Update toggleTheme untuk menangani semua tab baru
+        function toggleTheme() {
+            const currentTheme = document.documentElement.getAttribute('data-theme');
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-theme', newTheme);
+            document.documentElement.setAttribute('data-theme-changed', 'true');
+
+            // Clear widget cache untuk reload dengan tema baru
+            loadedWidgets.clear();
+
+            const activeTab = document.querySelector('.tablinks.active').getAttribute('onclick').match(/'([^']+)'/)[1];
+            if (activeTab === "AltCoins") {
+                loadCharts(altCoins, "AltCoins");
+            } else if (activeTab === "MemeCoins") {
+                loadCharts(memeCoins, "MemeCoins");
+            } else if (activeTab === "MemeCoins2") {
+                loadCharts(memeCoins2, "MemeCoins2");
+            } else if (activeTab === "AltCoinsSecondary") {
+                loadCharts(altCoinsSecondary, "AltCoinsSecondary");
+            } else if (activeTab === "AltCoinsSecondary2") {
+                loadCharts(altCoinsSecondary2, "AltCoinsSecondary2");
+            } else if (activeTab === "AltCoinsSecondary3") {
+                loadCharts(altCoinsSecondary3, "AltCoinsSecondary3");
+            } else if (activeTab === "AltCoins4") {
+                loadCharts(altCoins4, "AltCoins4");
+            } else if (activeTab === "AltCoins5") {
+                loadCharts(altCoins5, "AltCoins5");
+            }
+        }
+
+        // Preload TradingView script untuk faster initial load
+        const script = document.createElement('link');
+        script.rel = 'preload';
+        script.href = 'https://s3.tradingview.com/tv.js';
+        script.as = 'script';
+        document.head.appendChild(script);
+
+        // Optimized periodic refresh untuk marquee semua tab
+        setInterval(() => {
+            const activeTab = document.querySelector('.tablinks.active')?.getAttribute('onclick')?.match(/'([^']+)'/)?.[1];
+            if (activeTab === "AltCoins") {
+                updateMarquee(altCoins);
+            } else if (activeTab === "MemeCoins") {
+                updateMarquee(memeCoins);
+            } else if (activeTab === "MemeCoins2") {
+                updateMarquee(memeCoins2);
+            } else if (activeTab === "MemeCoins3") {
+                updateMarquee(memeCoins3);
+            } else if (activeTab === "AltCoinsSecondary") {
+                updateMarquee(altCoinsSecondary);
+            } else if (activeTab === "AltCoinsSecondary2") {
+                updateMarquee(altCoinsSecondary2);
+            } else if (activeTab === "AltCoinsSecondary3") {
+                updateMarquee(altCoinsSecondary3);
+            } else if (activeTab === "AltCoins4") {
+                updateMarquee(altCoins4);
+            } else if (activeTab === "AltCoins5") {
+                updateMarquee(altCoins5);
+            }
+        }, 300000); // 5 minutes
+
+        // Initial load dan start auto tab switching
+        document.addEventListener('DOMContentLoaded', () => {
+            loadCharts(altCoins, "AltCoins");
+            
+            // Set status awal
+            updateAutoSwitchStatus();
+            
+            // Start auto tab switching setelah 2.5 menit (150000 ms)
+            setTimeout(() => {
+                console.log('Starting auto tab switch...');
+                startAutoTabSwitch();
+                const btn = document.getElementById('autoSwitchBtn');
+                btn.textContent = 'Stop Auto';
+                autoSwitchEnabled = true;
+                startCountdown();
+                updateAutoSwitchStatus();
+                console.log('Auto tab switch started');
+            }, 150000); // 150000 ms = 2.5 menit
+        });
+
+        if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+            document.documentElement.setAttribute('data-theme', 'dark');
+        }
+    </script>
+</body>
+</html>
